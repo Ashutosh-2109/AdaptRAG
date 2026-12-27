@@ -52,6 +52,7 @@ def main():
     p.add_argument("--attempts", type=int, default=3)
     p.add_argument("--threshold", type=float, default=.6)
     p.add_argument("--model", default="qwen2.5:7b")
+    p.add_argument("--mode", choices=["offline", "online", "disabled"], default="offline")
     p.add_argument("--out", type=Path, default=Path("runs/pilot"))
     args = p.parse_args()
     if not 1 <= args.attempts <= 5 or not 0 <= args.threshold <= 1 or args.limit < 1:
@@ -69,24 +70,37 @@ def main():
     if not examples:
         p.error("Empty dataset")
     args.out.mkdir(parents=True, exist_ok=False)
+    import wandb
     config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     (args.out/"config.json").write_text(json.dumps(config, indent=2))
     generate("Reply OK", args.model)
-    groups = {"adaptive": [], "fixed": []}
-    with (args.out/"traces.jsonl").open("w", encoding="utf8") as log:
-        for j, example in enumerate(examples):
-            q, c = example["question"], example["context"]
-            docs = [(t, " ".join(s)) for t, s in zip(c["title"], c["sentences"], strict=True)]
-            for name in (list(groups) if j % 2 == 0 else list(groups)[::-1]):
-                row = solve(q, docs, name == "adaptive", args.attempts, args.threshold, args.model)
-                row["em"], row["f1"] = score(row["prediction"], example["answer"])
-                row.update(pipeline=name, id=example["id"], question=q, gold=example["answer"])
-                groups[name].append(row)
-                print(json.dumps(row), file=log, flush=True)
-                print(j+1, name, row["reason"], row["tokens"], row["latency_ms"], flush=True)
-    summary = {name: summarize(rows) for name, rows in groups.items()}
-    (args.out/"summary.json").write_text(json.dumps(summary, indent=2))
-    print(json.dumps(summary, indent=2))
+    with wandb.init(project="adapt-rag", mode=args.mode, config=config, name=args.out.name) as run:
+        groups = {"adaptive": [], "fixed": []}
+        table = wandb.Table(columns=["id", "pipeline", "question", "gold", "prediction", "reason", "f1", "trace"])
+        with (args.out/"traces.jsonl").open("w", encoding="utf8") as log:
+            for j, example in enumerate(examples):
+                q, c = example["question"], example["context"]
+                docs = [(t, " ".join(s)) for t, s in zip(c["title"], c["sentences"], strict=True)]
+                metrics = {}
+                for name in (list(groups) if j % 2 == 0 else list(groups)[::-1]):
+                    row = solve(q, docs, name == "adaptive", args.attempts, args.threshold, args.model)
+                    row["em"], row["f1"] = score(row["prediction"], example["answer"])
+                    row.update(pipeline=name, id=example["id"], question=q, gold=example["answer"])
+                    groups[name].append(row)
+                    print(json.dumps(row), file=log, flush=True)
+                    print(j+1, name, row["reason"], row["tokens"], row["latency_ms"], flush=True)
+                    table.add_data(row["id"], name, q, row["gold"], row["prediction"] or "ABSTAIN",
+                                   row["reason"], row["f1"], json.dumps(row["trace"]))
+                    metrics.update({f"{name}/{k}": v for k, v in row.items() if isinstance(v, (float, int))})
+                    metrics[f"{name}/incorrect"] = 1-row["em"]
+                run.log(metrics)
+        summary = {name: summarize(rows) for name, rows in groups.items()}
+        (args.out/"summary.json").write_text(json.dumps(summary, indent=2))
+        print(json.dumps(summary, indent=2))
+        run.log({"execution_traces": table})
+        for name, values in summary.items():
+            for key, value in values.items():
+                run.summary[f"{name}/summary/{key}"] = value
 
 
 if __name__ == "__main__":
