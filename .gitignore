@@ -1,0 +1,10 @@
+.deps/
+.venv/
+__pycache__/
+.env
+data/
+wandb/
+runs/
+*.log
+.browser/
+.legacy/
