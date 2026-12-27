@@ -20,6 +20,20 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(classify("Who visited both Paris and Rome?"), "complex")
         self.assertEqual(classify("4 * 6"), "simple")
 
+    def test_bridge(self):
+        replies = iter(["UNKNOWN", "France"])
+        result = solve("Where did Ada travel?", DOCS, threshold=.4,
+                       reader=lambda *_: (next(replies), 10, 1))
+        self.assertIn("paris", result["trace"][1]["query"])
+        self.assertEqual(result["prediction"], "France")
+        self.assertEqual(result["tokens"], 22)
+
+    def test_budget_and_guard(self):
+        row = solve("Where did Ada travel?", DOCS, attempts=2, threshold=.4,
+                    reader=lambda *_: ("Madrid", 10, 2))
+        self.assertEqual(row["attempts"], 2)
+        self.assertTrue(row["abstained"])
+
     def test_fixed(self):
         row = solve("Where did Ada travel?", DOCS, False, reader=lambda *_: ("UNKNOWN", 1, 1))
         self.assertEqual(row["attempts"], 1)

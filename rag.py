@@ -49,6 +49,14 @@ def rank(query, docs):
     return sorted(scores, reverse=True)
 
 
+def rewrite(question, docs, seen):
+    # Expand with candidate bridge entities from retrieved text.
+    original = set(terms(question))
+    names = re.findall(r"\b[A-Z][\w'-]*(?: [A-Z][\w'-]*)*", " ".join(docs[i][1] for i in seen))
+    extra = Counter(w for name in names for w in terms(name) if w not in original)
+    return " ".join(terms(question) + [w for w, _ in extra.most_common(16)])
+
+
 def generate(prompt, model):
     payload = dict(model=model, prompt=prompt, stream=False,
                    options=dict(temperature=0, seed=42, num_predict=40, num_ctx=4096))
@@ -57,7 +65,7 @@ def generate(prompt, model):
     return data["response"].strip(), data["prompt_eval_count"], data["eval_count"]
 
 
-def solve(q, docs, adaptive=True, threshold=0.6, model="qwen2.5:7b", reader=generate):
+def solve(q, docs, adaptive=True, attempts=3, threshold=0.6, model="qwen2.5:7b", reader=generate):
     start = time.perf_counter()
     category = classify(q) if adaptive else "fixed"
     trace, seen = [], []
@@ -72,7 +80,7 @@ def solve(q, docs, adaptive=True, threshold=0.6, model="qwen2.5:7b", reader=gene
     if category == "simple":
         return finish(direct(q), "direct")
     query = q
-    budget = 1
+    budget = attempts if adaptive else 1
     for step in range(budget):
         ranking = rank(query, docs)
         new = [i for _, i in ranking if i not in seen]
@@ -102,4 +110,6 @@ def solve(q, docs, adaptive=True, threshold=0.6, model="qwen2.5:7b", reader=gene
                     answer.lower() in ("yes", "no") or answer.casefold() in context.casefold()):
                 return finish(answer, "answered")
             event["failure"] = "insufficient_evidence"
+        if adaptive and step+1 < budget:
+            query = rewrite(q, docs, seen)
     return finish(None, trace[-1]["failure"])
