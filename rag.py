@@ -32,3 +32,18 @@ def classify(q):
     if len(q.split()) >= 13 or re.search(r"\b(both|same|or|earlier|later|whose|than|and|before|after)\b", q, re.I):
         return "complex"
     return "knowledge-dependent"
+
+
+def rank(query, docs):
+    """BM25 with doubled titles."""
+    bags = [Counter(terms(f"{t} {t} {p}")) for t, p in docs]
+    avg = sum(map(Counter.total, bags)) / max(len(bags), 1) or 1
+    df = Counter(w for b in bags for w in b)
+    weights = {w: math.log((len(bags)+1)/(df[w]+0.5)) for w in terms(query)}
+    scores = []
+    for i, b in enumerate(bags):
+        k = 1.2 * (0.25 + 0.75*b.total()/avg)
+        score = sum(weight * 2.2*b[w]/(b[w]+k) for w, weight in weights.items())
+        if score > 0:
+            scores.append((score, i))
+    return sorted(scores, reverse=True)
