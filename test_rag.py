@@ -1,4 +1,5 @@
 import unittest
+from experiment import score, summarize
 from rag import classify, solve
 
 DOCS = [("Ada", "Ada visited Paris."), ("Paris", "Paris is in France."),
@@ -44,3 +45,12 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(row["abstained"])
         self.assertEqual(row["trace"][0]["failure"], "low_confidence")
         self.assertIsNone(solve("Unknown?", [], reader=forbidden)["prediction"])
+
+    def test_scoring(self):
+        self.assertEqual(score("The Tower!", "tower"), (1, 1))
+        self.assertEqual(score("yes", "yes please"), (0, 0))
+        self.assertEqual(score(None, "anything"), (0, 0))
+        self.assertAlmostEqual(score("New York", "York")[1], 2/3)
+        row = solve("Who is Ada?", [], reader=forbidden)
+        stats = summarize([dict(row, em=0, f1=0)])
+        self.assertEqual(stats["failures"], {"no_more_evidence": 1})
