@@ -1,0 +1,30 @@
+﻿wandb: Tracking run with wandb version 0.17.9
+wandb: W&B syncing is set to `offline` in this directory.  
+W&B run kj5gt7iw logged 24 traces
+wandb: adaptive/attempt_failures/insufficient_evidence 15
+wandb:        adaptive/attempt_failures/low_confidence 3
+wandb:         adaptive/failures/insufficient_evidence 4
+wandb:                adaptive/mean_or_count/abstained 0.33333
+wandb:                 adaptive/mean_or_count/attempts 2.16667
+wandb:                       adaptive/mean_or_count/em 0.58333
+wandb:                       adaptive/mean_or_count/f1 0.58333
+wandb:             adaptive/mean_or_count/input_tokens 1023.25
+wandb:               adaptive/mean_or_count/latency_ms 4934.87833
+wandb:                        adaptive/mean_or_count/n 12
+wandb:            adaptive/mean_or_count/output_tokens 4.91667
+wandb:                adaptive/mean_or_count/retrieved 1
+wandb:                   adaptive/mean_or_count/tokens 1028.16667
+wandb:            adaptive/mean_or_count/wrong_answers 1
+wandb:    fixed/attempt_failures/insufficient_evidence 5
+wandb:            fixed/failures/insufficient_evidence 5
+wandb:                   fixed/mean_or_count/abstained 0.41667
+wandb:                    fixed/mean_or_count/attempts 1
+wandb:                          fixed/mean_or_count/em 0.5
+wandb:                          fixed/mean_or_count/f1 0.5
+wandb:                fixed/mean_or_count/input_tokens 562.41667
+wandb:                  fixed/mean_or_count/latency_ms 2300.58667
+wandb:                           fixed/mean_or_count/n 12
+wandb:               fixed/mean_or_count/output_tokens 2.83333
+wandb:                   fixed/mean_or_count/retrieved 1
+wandb:                      fixed/mean_or_count/tokens 565.25
+wandb:               fixed/mean_or_count/wrong_answers 1

@@ -1,0 +1,9 @@
+{
+  "data": "data\\Adaptive_RAG_HotpotQA_Dataset\\questions\\test.jsonl",
+  "limit": 12,
+  "attempts": 3,
+  "threshold": 0.6,
+  "model": "qwen2.5:7b",
+  "mode": "disabled",
+  "out": "runs\\balanced"
+}

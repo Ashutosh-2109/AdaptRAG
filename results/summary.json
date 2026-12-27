@@ -1,0 +1,41 @@
+{
+  "adaptive": {
+    "n": 12,
+    "em": 0.58333,
+    "f1": 0.58333,
+    "retrieved": 1,
+    "attempts": 2.16667,
+    "abstained": 0.33333,
+    "latency_ms": 4934.87833,
+    "input_tokens": 1023.25,
+    "output_tokens": 4.91667,
+    "tokens": 1028.16667,
+    "wrong_answers": 1,
+    "failures": {
+      "insufficient_evidence": 4
+    },
+    "attempt_failures": {
+      "insufficient_evidence": 15,
+      "low_confidence": 3
+    }
+  },
+  "fixed": {
+    "n": 12,
+    "em": 0.5,
+    "f1": 0.5,
+    "retrieved": 1,
+    "attempts": 1,
+    "abstained": 0.41667,
+    "latency_ms": 2300.58667,
+    "input_tokens": 562.41667,
+    "output_tokens": 2.83333,
+    "tokens": 565.25,
+    "wrong_answers": 1,
+    "failures": {
+      "insufficient_evidence": 5
+    },
+    "attempt_failures": {
+      "insufficient_evidence": 5
+    }
+  }
+}
