@@ -43,3 +43,51 @@ def summarize(rows):
     result["failures"] = dict(Counter(r["reason"] for r in rows if r["abstained"]))
     result["attempt_failures"] = dict(Counter(e["failure"] for r in rows for e in r["trace"] if "failure" in e))
     return result
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--data", type=Path, default=Path("data/Adaptive_RAG_HotpotQA_Dataset/questions/test.jsonl"))
+    p.add_argument("--limit", type=int, default=12)
+    p.add_argument("--attempts", type=int, default=3)
+    p.add_argument("--threshold", type=float, default=.6)
+    p.add_argument("--model", default="qwen2.5:7b")
+    p.add_argument("--out", type=Path, default=Path("runs/pilot"))
+    args = p.parse_args()
+    if not 1 <= args.attempts <= 5 or not 0 <= args.threshold <= 1 or args.limit < 1:
+        p.error("Use 1–5 attempts, threshold in [0,1] and a positive limit")
+    pools = {}
+    for item in dataset(args.data):
+        pools.setdefault((item["type"], item["level"]), []).append(item)
+    rng = random.Random(42)
+    for pool in pools.values():
+        rng.shuffle(pool)
+    examples = []
+    while any(pools.values()) and len(examples) < args.limit:
+        examples.extend(pool.pop() for pool in pools.values() if pool)
+    examples = examples[:args.limit]
+    if not examples:
+        p.error("Empty dataset")
+    args.out.mkdir(parents=True, exist_ok=False)
+    config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
+    (args.out/"config.json").write_text(json.dumps(config, indent=2))
+    generate("Reply OK", args.model)
+    groups = {"adaptive": [], "fixed": []}
+    with (args.out/"traces.jsonl").open("w", encoding="utf8") as log:
+        for j, example in enumerate(examples):
+            q, c = example["question"], example["context"]
+            docs = [(t, " ".join(s)) for t, s in zip(c["title"], c["sentences"], strict=True)]
+            for name in (list(groups) if j % 2 == 0 else list(groups)[::-1]):
+                row = solve(q, docs, name == "adaptive", args.attempts, args.threshold, args.model)
+                row["em"], row["f1"] = score(row["prediction"], example["answer"])
+                row.update(pipeline=name, id=example["id"], question=q, gold=example["answer"])
+                groups[name].append(row)
+                print(json.dumps(row), file=log, flush=True)
+                print(j+1, name, row["reason"], row["tokens"], row["latency_ms"], flush=True)
+    summary = {name: summarize(rows) for name, rows in groups.items()}
+    (args.out/"summary.json").write_text(json.dumps(summary, indent=2))
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
