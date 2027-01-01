@@ -12,8 +12,9 @@ STOP = set("a an the of in on to by is was were are and or for what which who wh
 
 
 def terms(text):
-    """Return lowercase word tokens in order, including repetitions.
+    r"""Return lowercase word tokens in order, including repetitions.
 
+    re.findall scans left to right and returns non-overlapping matches.
     The raw regex \w+ groups adjacent Unicode alphanumerics and underscores.
     Punctuation separates tokens. The set filter then drops common words.
 
