@@ -116,12 +116,28 @@ def generate(prompt, model):
 
 
 def solve(q, docs, adaptive=True, attempts=3, threshold=0.6, model="qwen2.5:7b", reader=generate):
+    """Answer q against (title, passage) pairs and return a trace dictionary.
+
+    In adaptive mode, attempts includes the first search and must be positive.
+    A score below threshold skips the reader for that attempt. Fixed mode
+    searches once for up to four passages and bypasses the threshold.
+
+    The reader accepts (prompt, model) and returns the same triple as generate.
+    The result includes prediction (None on abstention), reason, per-search
+    trace, total model token counts and wall time in milliseconds.
+
+    >>> solve("reverse abc", [])["prediction"]
+    'cba'
+    >>> solve("Who wrote Hamlet?", [])["reason"]
+    'no_more_evidence'
+    """
     start = time.perf_counter()
     category = classify(q) if adaptive else "fixed"
     trace, seen = [], []
     inputs = outputs = 0
 
     def finish(answer, reason):
+        """Snapshot totals across all attempts, including rejected answers."""
         return dict(category=category, prediction=answer, reason=reason, attempts=len(trace),
                     retrieved=int(bool(trace)), abstained=int(answer is None), trace=trace,
                     input_tokens=inputs, output_tokens=outputs, tokens=inputs+outputs,
@@ -137,8 +153,10 @@ def solve(q, docs, adaptive=True, attempts=3, threshold=0.6, model="qwen2.5:7b",
         count = 4 if not adaptive else (2 if category == "complex" else 1)
         seen.extend(new[:count])
         context = "\n".join(f"[{docs[i][0]}] {docs[i][1][:1100]}" for i in seen)
+        # Measure original question coverage even after a query rewrite.
         keywords = set(terms(q))
         coverage = len(keywords.intersection(terms(context))) / max(len(keywords), 1)
+        # Halve coverage for complex questions with just one passage.
         confidence = coverage * (min(1, len(seen)/2) if category == "complex" else 1)
         event = dict(query=query, titles=[docs[i][0] for i in seen], confidence=round(confidence, 3))
         trace.append(event)
@@ -156,6 +174,7 @@ def solve(q, docs, adaptive=True, attempts=3, threshold=0.6, model="qwen2.5:7b",
             outputs += m
             answer = raw.strip(' "\n.')
             event.update(response=raw, input_tokens=n, output_tokens=m)
+            # Yes/no bypasses the span check. A matching span alone cannot prove correctness.
             if answer and not answer.upper().startswith("UNKNOWN") and (
                     answer.lower() in ("yes", "no") or answer.casefold() in context.casefold()):
                 return finish(answer, "answered")
