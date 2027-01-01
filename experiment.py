@@ -42,6 +42,11 @@ def score(pred, gold):
 
 
 def dataset(path):
+    """Yield question dictionaries from a Hugging Face rows response or JSONL.
+
+    The .json branch loads the complete rows array. The JSONL branch
+    parses one record at a time before main groups the examples.
+    """
     if path.suffix == ".json":
         for item in json.loads(path.read_text(encoding="utf8"))["rows"]:
             yield item["row"]
@@ -62,6 +67,12 @@ def summarize(rows):
 
 
 def main():
+    """Run both pipelines and save config.json, traces.jsonl and summary.json.
+
+    Choose a fresh output directory. Each question uses its own distractor
+    passages. The reference answer is used only after inference for scoring
+    and logging. Tracking mode controls W&B independently of local files.
+    """
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, default=Path("data/Adaptive_RAG_HotpotQA_Dataset/questions/test.jsonl"))
     p.add_argument("--limit", type=int, default=12)
@@ -73,6 +84,7 @@ def main():
     args = p.parse_args()
     if not 1 <= args.attempts <= 5 or not 0 <= args.threshold <= 1 or args.limit < 1:
         p.error("Use 1–5 attempts, threshold in [0,1] and a positive limit")
+    # Shuffle within each type and difficulty, then draw one per group per round.
     pools = {}
     for item in dataset(args.data):
         pools.setdefault((item["type"], item["level"]), []).append(item)
@@ -89,6 +101,7 @@ def main():
     import wandb
     config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     (args.out/"config.json").write_text(json.dumps(config, indent=2))
+    # Warm up the model before solve starts measuring latency.
     generate("Reply OK", args.model)
     with wandb.init(project="adapt-rag", mode=args.mode, config=config, name=args.out.name) as run:
         groups = {"adaptive": [], "fixed": []}
@@ -98,6 +111,7 @@ def main():
                 q, c = example["question"], example["context"]
                 docs = [(t, " ".join(s)) for t, s in zip(c["title"], c["sentences"], strict=True)]
                 metrics = {}
+                # Alternate which pipeline runs first to reduce order effects.
                 for name in (list(groups) if j % 2 == 0 else list(groups)[::-1]):
                     row = solve(q, docs, name == "adaptive", args.attempts, args.threshold, args.model)
                     row["em"], row["f1"] = score(row["prediction"], example["answer"])
