@@ -61,13 +61,23 @@ def classify(q):
 
 
 def rank(query, docs):
-    """BM25 with doubled titles."""
+    """Return positive (BM25 score, document index) pairs, highest first.
+
+    Each document is a (title, passage) pair. Doubling the title increases
+    its contribution to term frequency and document length. Ties favor
+    larger indexes because the full tuples are sorted in reverse order.
+
+    >>> rank("Paris", [("Rome", "Italy"), ("Paris", "France")])[0][1]
+    1
+    """
     bags = [Counter(terms(f"{t} {t} {p}")) for t, p in docs]
     avg = sum(map(Counter.total, bags)) / max(len(bags), 1) or 1
+    # Iterating over Counter keys counts a word once per document.
     df = Counter(w for b in bags for w in b)
     weights = {w: math.log((len(bags)+1)/(df[w]+0.5)) for w in terms(query)}
     scores = []
     for i, b in enumerate(bags):
+        # BM25 uses k1=1.2 and b=0.75 to adjust for document length.
         k = 1.2 * (0.25 + 0.75*b.total()/avg)
         score = sum(weight * 2.2*b[w]/(b[w]+k) for w, weight in weights.items())
         if score > 0:
