@@ -102,6 +102,12 @@ def rewrite(question, docs, seen):
 
 
 def generate(prompt, model):
+    """Call local Ollama and return (answer, prompt tokens, generated tokens).
+
+    Request one non-streaming response with a 40-token output limit.
+    Connection and response errors propagate to the caller so a failed
+    request is distinguishable from an evidence-based abstention.
+    """
     payload = dict(model=model, prompt=prompt, stream=False,
                    options=dict(temperature=0, seed=42, num_predict=40, num_ctx=4096))
     with urllib.request.urlopen("http://localhost:11434/api/generate", json.dumps(payload).encode(), timeout=300) as r:
