@@ -7,10 +7,19 @@ import urllib.request
 from collections import Counter
 from operator import add, sub, mul
 
+# Set membership averages O(1) probes per token as the vocabulary grows.
 STOP = set("a an the of in on to by is was were are and or for what which who where when how did does do has had have that this with as from at both same s".split())
 
 
 def terms(text):
+    """Return lowercase word tokens in order, including repetitions.
+
+    The raw regex \w+ groups adjacent Unicode alphanumerics and underscores.
+    Punctuation separates tokens. The set filter then drops common words.
+
+    >>> terms("Who wrote Book_2? Book_2!")
+    ['wrote', 'book_2']
+    """
     return [w for w in re.findall(r"\w+", text.lower()) if w not in STOP]
 
 
