@@ -24,6 +24,17 @@ def terms(text):
 
 
 def direct(q):
+    """Return a computed string or None when the input needs retrieval.
+
+    Only a full match is safe to answer directly. Arithmetic accepts two
+    signed integers of up to 12 digits, with addition, subtraction or
+    multiplication. Text commands change case or reverse the input.
+
+    >>> direct("What is 9 * 12?")
+    '108'
+    >>> direct("Who wrote Hamlet?") is None
+    True
+    """
     match = re.fullmatch(r"(?:what is\s+)?(-?\d{1,12})\s*([+*-])\s*(-?\d{1,12})\s*\??", q.strip(), re.I)
     if match:
         x, op, y = match.groups()
@@ -36,6 +47,12 @@ def direct(q):
 
 
 def classify(q):
+    """Choose a route using only the question text.
+
+    Direct operations take priority. Length and comparison cues approximate
+    multi-hop questions. The remaining queries use single-passage retrieval
+    on each attempt.
+    """
     if direct(q) is not None:
         return "simple"
     if len(q.split()) >= 13 or re.search(r"\b(both|same|or|earlier|later|whose|than|and|before|after)\b", q, re.I):
