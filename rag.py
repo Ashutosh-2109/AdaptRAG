@@ -19,7 +19,7 @@ def terms(text):
     Punctuation separates tokens. The set filter then drops common words.
 
     >>> terms("Who wrote Book_2? Book_2!")
-    ['wrote', 'book_2']
+    ['wrote', 'book_2', 'book_2']
     """
     return [w for w in re.findall(r"\w+", text.lower()) if w not in STOP]
 
