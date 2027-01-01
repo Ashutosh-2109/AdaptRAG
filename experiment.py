@@ -57,6 +57,13 @@ def dataset(path):
 
 
 def summarize(rows):
+    """Aggregate a nonempty list of scored results for one pipeline.
+
+    Means include abstentions. The retrieved flag measures how often a
+    question triggered any search. Attempts counts every search per question.
+    Failures count final abstentions by reason. Attempt failures also include
+    intermediate rejections that later led to a successful answer.
+    """
     result = {"n": len(rows)}
     for key in ("em", "f1", "retrieved", "attempts", "abstained", "latency_ms", "input_tokens", "output_tokens", "tokens"):
         result[key] = round(mean(r[key] for r in rows), 5)
@@ -123,6 +130,7 @@ def main():
                                    row["reason"], row["f1"], json.dumps(row["trace"]))
                     metrics.update({f"{name}/{k}": v for k, v in row.items() if isinstance(v, (float, int))})
                     metrics[f"{name}/incorrect"] = 1-row["em"]
+                # Record the pair at one W&B step so both curves refer to the same question.
                 run.log(metrics)
         summary = {name: summarize(rows) for name, rows in groups.items()}
         (args.out/"summary.json").write_text(json.dumps(summary, indent=2))
