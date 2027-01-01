@@ -5,17 +5,25 @@ from pathlib import Path
 
 
 def replay(folder, mode):
+    """Log saved metrics, answer traces and summary counts to a new W&B run.
+
+    The folder must contain config.json, traces.jsonl and summary.json
+    from experiment.py. Each adjacent pair must share a question ID.
+    Online mode sends questions, references and model responses to W&B.
+    """
     import wandb
     config = json.loads((folder/"config.json").read_text())
     rows = [json.loads(line) for line in (folder/"traces.jsonl").read_text(encoding="utf8").splitlines()]
     summary = json.loads((folder/"summary.json").read_text())
     assert len(rows) == sum(group["n"] for group in summary.values())
     settings = {}
+    # The pilot used this older SDK with the in-process Python backend.
     if wandb.__version__ == "0.17.9":
         settings["settings"] = wandb.Settings(_disable_service=True, start_method="thread")
     with wandb.init(project="adapt-rag", name=folder.name+"-replay", mode=mode,
                     config=dict(config, replay=True), **settings) as run:
         table = wandb.Table(columns=["id", "pipeline", "question", "gold", "prediction", "category", "reason", "trace"])
+        # Execution order alternates, so read the pipeline name from each row.
         for a, b in zip(rows[::2], rows[1::2], strict=True):
             assert a["id"] == b["id"] and a["pipeline"] != b["pipeline"]
             metrics = {}
