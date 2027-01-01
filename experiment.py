@@ -1,3 +1,4 @@
+"""Compare adaptive and fixed retrieval on the same HotpotQA questions."""
 import argparse
 import json
 import re
@@ -10,11 +11,26 @@ from rag import solve, generate
 
 
 def normalize(s):
+    """Lowercase, delete ASCII punctuation, drop English articles and split.
+
+    >>> normalize("The Eiffel Tower!")
+    ['eiffel', 'tower']
+    """
     s = s.lower().translate(str.maketrans("", "", string.punctuation))
     return re.sub(r"\b(a|an|the)\b", " ", s).split()
 
 
 def score(pred, gold):
+    """Return (exact match, token F1) for a prediction and reference answer.
+
+    Abstentions score zero. Yes, no and noanswer require exact agreement.
+    Counter intersection limits each shared token to its smaller count.
+
+    >>> score("New York", "New York City")
+    (0, 0.8)
+    >>> score(None, "Paris")
+    (0, 0)
+    """
     if pred is None:
         return 0, 0
     a, b = normalize(pred), normalize(gold)
