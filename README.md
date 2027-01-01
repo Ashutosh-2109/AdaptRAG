@@ -2,6 +2,8 @@
 
 [Version 1 project walkthrough in Hinglish](PROJECT_V1.md) · [Version 1 source](https://github.com/Ashutosh-2109/AdaptRAG/tree/v1.0.0)
 
+[Read the code guide in Hinglish](CODE_GUIDE.md) for a step-by-step example of regex tokenization, Python set membership and a reading order for all six modules.
+
 A paired comparison of adaptive and fixed retrieval with local Qwen 2.5 7B, BM25 and W&B. The [curated HotpotQA archive](https://drive.google.com/drive/folders/1BwgBttRDT_7VA8I73tps3yOUkcR2Rjp6?usp=sharing) derives from [HotpotQA](https://huggingface.co/datasets/hotpotqa/hotpot_qa). Each question uses its own distractor passages. No answer, supporting fact, gold document ID or category label enters the reader or retriever.
 
 ## Pilot findings
