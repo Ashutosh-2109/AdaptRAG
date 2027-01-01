@@ -86,7 +86,15 @@ def rank(query, docs):
 
 
 def rewrite(question, docs, seen):
-    # Expand with candidate bridge entities from retrieved text.
+    """Build a new search query from the original question and seen passages.
+
+    Capitalized spans supply candidate names for the next hop. Add up to
+    16 frequent new tokens. This heuristic can also pick up unrelated names.
+    The reader still receives the original question.
+
+    >>> rewrite("Who is Ada?", [("Ada", "Ada visited Paris.")], [0])
+    'ada paris'
+    """
     original = set(terms(question))
     names = re.findall(r"\b[A-Z][\w'-]*(?: [A-Z][\w'-]*)*", " ".join(docs[i][1] for i in seen))
     extra = Counter(w for name in names for w in terms(name) if w not in original)
